@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Preview</title>
+</head>
+<body>
+<p id="m" style="font:16px/1.5 system-ui,sans-serif;padding:24px"></p>
+<script>
+(async () => {
+  const say = t => { document.getElementById("m").textContent = t; };
+  const k = location.hash.slice(1);
+  if (!k) return say("This preview needs its full link. Please ask the sender for it.");
+  try {
+    const raw = Uint8Array.from(atob(k.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+    const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
+    const res = await fetch("data.bin", { cache: "no-cache" });
+    if (!res.ok) throw new Error(res.status);
+    const buf = new Uint8Array(await res.arrayBuffer());
+    const out = await crypto.subtle.decrypt({ name: "AES-GCM", iv: buf.slice(0, 12) }, key, buf.slice(12));
+    const html = new TextDecoder().decode(out);
+    document.open(); document.write(html); document.close();
+  } catch (e) {
+    say("This preview could not be opened. Please check that you used the full link.");
+  }
+})();
+addEventListener("hashchange", () => location.reload());
+</script>
+</body>
+</html>
